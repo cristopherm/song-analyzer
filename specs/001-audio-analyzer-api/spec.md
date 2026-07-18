@@ -57,8 +57,8 @@ Recebe:
 - `semitones` é inteiro inclusivo entre `-24` e `24`.
 - Mantém a taxa de amostragem original durante o processamento e aplica o
   deslocamento de pitch solicitado.
-- Retorna `200` como binário WAV, com `Content-Type: audio/wav` e
-  `Content-Disposition` sugerindo `transposed.wav` como nome de arquivo.
+- Retorna `200` como binário MP3, com `Content-Type: audio/mpeg` e
+  `Content-Disposition` sugerindo `transposed.mp3` como nome de arquivo.
 
 ## Requisitos não funcionais
 
@@ -103,6 +103,6 @@ Todos os erros usam JSON com a chave `detail`.
 2. Requisições protegidas sem token recebem `401`.
 3. Um áudio de fixture conhecido produz BPM, tonalidade e duração esperados em
    uma tolerância documentada pelos testes.
-4. A transposição devolve WAV válido com duração aproximada à entrada e
+4. A transposição devolve MP3 válido com duração aproximada à entrada e
    frequência dominante alterada pelos semitons solicitados.
 5. Os fluxos de sucesso e erro são cobertos por `pytest`.

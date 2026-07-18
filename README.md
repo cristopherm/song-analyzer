@@ -1,12 +1,13 @@
 # Audio Analyzer API
 
 API stateless em FastAPI para analisar BPM, tonalidade e duração de arquivos de
-áudio remotos e para transpor seu pitch.
+áudio remotos ou vídeos do YouTube e para transpor seu pitch.
 
 ## Requisitos
 
 - Python 3.11 ou superior
 - [uv](https://docs.astral.sh/uv/)
+- `ffmpeg` disponível no sistema, para a conversão de áudio MP3
 
 ## Instalação e execução
 
@@ -31,15 +32,25 @@ curl -X POST http://127.0.0.1:8000/analyze \
   -H 'Content-Type: application/json' \
   -d '{"audio_url":"https://example.com/song.mp3"}'
 
+curl -X POST http://127.0.0.1:8000/analyze \
+  -H 'Authorization: Bearer SEU_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"audio_url":"https://www.youtube.com/watch?v=VIDEO_ID"}'
+
 curl -X POST http://127.0.0.1:8000/transpose \
   -H 'Authorization: Bearer SEU_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{"audio_url":"https://example.com/song.mp3","semitones":2}' \
-  --output transposed.wav
+  --output transposed.mp3
 ```
 
 `/analyze` retorna BPM, tonalidade estimada e duração. `/transpose` retorna um
-WAV diretamente. As rotas protegidas usam `Authorization: Bearer <API_TOKEN>`.
+MP3 diretamente. `audio_url` aceita uma URL direta de áudio ou uma URL do
+YouTube; URLs diretas continuam sendo validadas pelo `Content-Type`. As rotas
+protegidas usam `Authorization: Bearer <API_TOKEN>`.
+
+Para URLs do YouTube, o áudio temporário é convertido para MP3 a 192 kbps antes
+da análise ou transposição. A resposta de `/transpose` também é MP3 a 192 kbps.
 
 ## Limites
 

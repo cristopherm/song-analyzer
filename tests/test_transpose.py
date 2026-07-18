@@ -16,11 +16,14 @@ async def _download(_: str, __) -> Path:
     return Path("/tmp/input.wav")
 
 
-async def test_transpose_returns_wav_response(client, monkeypatch, tmp_path):
+async def test_transpose_returns_mp3_response(client, monkeypatch, tmp_path):
     output = tmp_path / "result.wav"
+    encoded = tmp_path / "result.mp3"
     sf.write(output, np.zeros(100, dtype=np.float32), 8_000)
+    encoded.write_bytes(b"ID3mp3data")
     monkeypatch.setattr(transpose_route, "download_audio", _download)
     monkeypatch.setattr(transpose_route, "transpose_audio", lambda *_: output)
+    monkeypatch.setattr(transpose_route, "encode_mp3", lambda _: encoded)
     monkeypatch.setattr(transpose_route, "remove_file", lambda _: None)
 
     response = await client.post(
@@ -30,9 +33,9 @@ async def test_transpose_returns_wav_response(client, monkeypatch, tmp_path):
     )
 
     assert response.status_code == 200
-    assert response.headers["content-type"].startswith("audio/wav")
-    assert "transposed.wav" in response.headers["content-disposition"]
-    assert response.content.startswith(b"RIFF")
+    assert response.headers["content-type"].startswith("audio/mpeg")
+    assert "transposed.mp3" in response.headers["content-disposition"]
+    assert response.content.startswith(b"ID3")
 
 
 async def test_transpose_rejects_out_of_range_semitones(client):
@@ -43,6 +46,32 @@ async def test_transpose_rejects_out_of_range_semitones(client):
     )
 
     assert response.status_code == 422
+
+
+async def test_transpose_accepts_youtube_url_through_shared_loader(client, monkeypatch, tmp_path):
+    output = tmp_path / "result.wav"
+    encoded = tmp_path / "result.mp3"
+    sf.write(output, np.zeros(100, dtype=np.float32), 8_000)
+    encoded.write_bytes(b"ID3mp3data")
+    downloaded_urls: list[str] = []
+
+    async def _youtube_download(url: str, _settings) -> Path:
+        downloaded_urls.append(url)
+        return Path("/tmp/input.wav")
+
+    monkeypatch.setattr(transpose_route, "download_audio", _youtube_download)
+    monkeypatch.setattr(transpose_route, "transpose_audio", lambda *_: output)
+    monkeypatch.setattr(transpose_route, "encode_mp3", lambda _: encoded)
+    monkeypatch.setattr(transpose_route, "remove_file", lambda _: None)
+
+    response = await client.post(
+        "/transpose",
+        headers=_auth_headers(),
+        json={"audio_url": "https://www.youtube.com/watch?v=example", "semitones": 2},
+    )
+
+    assert response.status_code == 200
+    assert downloaded_urls == ["https://www.youtube.com/watch?v=example"]
 
 
 def test_pitch_shift_changes_dominant_frequency(tmp_path):

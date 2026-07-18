@@ -9,7 +9,7 @@ from app.core.config import Settings, get_settings
 from app.core.security import verify_token
 from app.schemas.transpose import TransposeRequest
 from app.services.audio_loader import download_audio, remove_file
-from app.services.transform import transpose_audio
+from app.services.transform import encode_mp3, transpose_audio
 
 router = APIRouter(tags=["audio transformation"], dependencies=[Depends(verify_token)])
 
@@ -21,7 +21,7 @@ _ERROR_RESPONSES = {
 }
 
 
-async def _stream_wav(path) -> AsyncIterator[bytes]:
+async def _stream_audio(path) -> AsyncIterator[bytes]:
     try:
         with path.open("rb") as audio_file:
             while chunk := audio_file.read(64 * 1024):
@@ -34,9 +34,12 @@ async def _stream_wav(path) -> AsyncIterator[bytes]:
     "/transpose",
     response_class=StreamingResponse,
     summary="Transpose a musical audio file",
-    description="Downloads audio, shifts its pitch by the requested semitones, and returns a WAV file.",
+    description=(
+        "Downloads a direct audio URL or obtains audio from a YouTube URL, shifts its pitch "
+        "by the requested semitones, and returns an MP3 file."
+    ),
     responses={
-        200: {"content": {"audio/wav": {}}, "description": "Transposed WAV audio."},
+        200: {"content": {"audio/mpeg": {}}, "description": "Transposed MP3 audio."},
         **_ERROR_RESPONSES,
     },
 )
@@ -45,11 +48,15 @@ async def transpose(
 ) -> StreamingResponse:
     input_path = await download_audio(request.audio_url, settings)
     try:
-        output_path = transpose_audio(input_path, request.semitones)
+        wav_path = transpose_audio(input_path, request.semitones)
     finally:
         remove_file(input_path)
+    try:
+        output_path = encode_mp3(wav_path)
+    finally:
+        remove_file(wav_path)
     return StreamingResponse(
-        _stream_wav(output_path),
-        media_type="audio/wav",
-        headers={"Content-Disposition": 'attachment; filename="transposed.wav"'},
+        _stream_audio(output_path),
+        media_type="audio/mpeg",
+        headers={"Content-Disposition": 'attachment; filename="transposed.mp3"'},
     )

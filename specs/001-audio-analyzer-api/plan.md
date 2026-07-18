@@ -5,7 +5,7 @@
 - Python 3.11+; gerenciamento de dependências por `uv` e `pyproject.toml`.
 - FastAPI, Uvicorn, Pydantic v2/Pydantic Settings, HTTPX, Librosa,
   Pedalboard e SoundFile.
-- O resultado de transposição será devolvido diretamente como WAV, não como
+- O resultado de transposição será devolvido diretamente como MP3, não como
   URL temporária.
 - A tonalidade será calculada a partir de chroma CQT e perfis
   Krumhansl–Schmuckler, escolhendo entre as 24 combinações maior/menor.
@@ -31,7 +31,7 @@ tests/
    tamanho máximo, confere `Content-Type` e cria arquivo temporário.
 3. `/analyze` carrega com Librosa e devolve BPM, key e duração.
 4. `/transpose` carrega com taxa de amostragem original, aplica `PitchShift`
-   do Pedalboard e grava WAV temporário para uma resposta com limpeza posterior.
+   do Pedalboard, gera WAV temporário e o codifica como MP3 para a resposta.
 5. Exceções de domínio são convertidas em respostas JSON padronizadas.
 
 ## Configuração de ambiente

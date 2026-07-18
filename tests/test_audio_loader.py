@@ -72,3 +72,35 @@ async def test_download_writes_audio_bytes(monkeypatch):
         assert path.read_bytes() == b"RIFFdata"
     finally:
         path.unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://www.youtube.com/watch?v=abc", True),
+        ("https://MUSIC.YouTube.com/watch?v=abc", True),
+        ("https://youtu.be/abc", True),
+        ("https://notyoutube.com/watch?v=abc", False),
+        ("https://youtube.com.example/abc", False),
+    ],
+)
+def test_identifies_canonical_youtube_hosts(url, expected):
+    assert audio_loader.is_youtube_url(url) is expected
+
+
+async def test_download_delegates_youtube_url_to_ytdlp(monkeypatch, tmp_path):
+    expected = tmp_path / "audio.wav"
+    expected.write_bytes(b"RIFFdata")
+    calls: list[tuple[str, object]] = []
+
+    def _youtube_download(url, settings):
+        calls.append((url, settings))
+        return expected
+
+    monkeypatch.setattr(audio_loader, "download_youtube_audio", _youtube_download)
+
+    settings = _settings()
+    path = await audio_loader.download_audio("https://youtu.be/example", settings)
+
+    assert path == expected
+    assert calls == [("https://youtu.be/example", settings)]

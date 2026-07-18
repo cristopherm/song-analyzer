@@ -1,5 +1,7 @@
 """Safe, bounded download of remote audio into a temporary file."""
 
+import asyncio
+import shutil
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlparse
@@ -8,6 +10,7 @@ import httpx
 
 from app.core.config import Settings
 from app.core.exceptions import DownloadTooLargeError, InvalidAudioURLError
+from app.services.youtube_downloader import download_youtube_audio
 
 
 def _validate_url(audio_url: str) -> None:
@@ -21,7 +24,14 @@ def _suffix_for_url(audio_url: str) -> str:
     return suffix if 0 < len(suffix) <= 10 else ".audio"
 
 
-async def download_audio(audio_url: str, settings: Settings) -> Path:
+def is_youtube_url(audio_url: str) -> bool:
+    """Whether a validated URL targets a canonical YouTube hostname."""
+
+    host = (urlparse(audio_url).hostname or "").rstrip(".").lower()
+    return host in {"youtube.com", "youtu.be"} or host.endswith((".youtube.com", ".youtu.be"))
+
+
+async def _download_direct_audio(audio_url: str, settings: Settings) -> Path:
     """Download audio to a caller-owned temporary path.
 
     The caller must unlink the returned path after decoding. The v1 URL policy
@@ -71,7 +81,18 @@ async def download_audio(audio_url: str, settings: Settings) -> Path:
         temp_file.close()
 
 
+async def download_audio(audio_url: str, settings: Settings) -> Path:
+    """Download direct audio or obtain audio from a supported video source."""
+
+    _validate_url(audio_url)
+    if is_youtube_url(audio_url):
+        return await asyncio.to_thread(download_youtube_audio, audio_url, settings)
+    return await _download_direct_audio(audio_url, settings)
+
+
 def remove_file(path: Path) -> None:
     """Best-effort removal used for both input and generated temporary files."""
 
     path.unlink(missing_ok=True)
+    if path.parent.name.startswith("song-analyzer-ytdlp-"):
+        shutil.rmtree(path.parent, ignore_errors=True)

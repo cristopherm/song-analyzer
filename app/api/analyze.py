@@ -22,7 +22,10 @@ _ERROR_RESPONSES = {
     "/analyze",
     response_model=AnalyzeResponse,
     summary="Analyze a musical audio file",
-    description="Downloads an audio URL and estimates tempo, key, and duration.",
+    description=(
+        "Downloads a direct audio URL or obtains audio from a YouTube URL, then estimates "
+        "tempo, key, and duration."
+    ),
     responses=_ERROR_RESPONSES,
 )
 async def analyze(request: AnalyzeRequest, settings: Settings = Depends(get_settings)) -> AnalyzeResponse:
