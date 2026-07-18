@@ -24,13 +24,15 @@ _ERROR_RESPONSES = {
     summary="Analyze a musical audio file",
     description=(
         "Downloads a direct audio URL or obtains audio from a YouTube URL, then estimates "
-        "tempo, key, and duration."
+        "tempo, key, and duration; set include_chords to true to also estimate time-aligned chords."
     ),
     responses=_ERROR_RESPONSES,
 )
-async def analyze(request: AnalyzeRequest, settings: Settings = Depends(get_settings)) -> AnalyzeResponse:
+async def analyze(
+    request: AnalyzeRequest, settings: Settings = Depends(get_settings)
+) -> AnalyzeResponse:
     input_path = await download_audio(request.audio_url, settings)
     try:
-        return AnalyzeResponse(**analyze_audio(input_path))
+        return AnalyzeResponse(**analyze_audio(input_path, include_chords=request.include_chords))
     finally:
         remove_file(input_path)

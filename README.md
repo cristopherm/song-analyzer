@@ -12,11 +12,10 @@ API stateless em FastAPI para analisar BPM, tonalidade e duração de arquivos d
 ## Instalação e execução
 
 ```bash
-uv python install 3.12
-uv sync --all-groups --python 3.12
+./.tools/bin/uv sync --all-groups --python 3.12
 cp .env.example .env
 # Edite API_TOKEN no .env
-uv run --python 3.12 uvicorn app.main:app --reload
+./.tools/bin/uv run --python 3.12 uvicorn app.main:app --reload
 ```
 
 O Swagger está em `http://127.0.0.1:8000/docs` e o ReDoc em
@@ -35,7 +34,7 @@ curl -X POST http://127.0.0.1:8000/analyze \
 curl -X POST http://127.0.0.1:8000/analyze \
   -H 'Authorization: Bearer SEU_TOKEN' \
   -H 'Content-Type: application/json' \
-  -d '{"audio_url":"https://www.youtube.com/watch?v=VIDEO_ID"}'
+  -d '{"audio_url":"https://www.youtube.com/watch?v=VIDEO_ID","include_chords":true}'
 
 curl -X POST http://127.0.0.1:8000/transpose \
   -H 'Authorization: Bearer SEU_TOKEN' \
@@ -44,9 +43,12 @@ curl -X POST http://127.0.0.1:8000/transpose \
   --output transposed.mp3
 ```
 
-`/analyze` retorna BPM, tonalidade estimada e duração. `/transpose` retorna um
-MP3 diretamente. `audio_url` aceita uma URL direta de áudio ou uma URL do
-YouTube; URLs diretas continuam sendo validadas pelo `Content-Type`. As rotas
+`/analyze` retorna BPM, tonalidade estimada e duração. Para incluir acordes
+estimados com seus intervalos temporais, envie `"include_chords": true`; essa
+análise adicional fica desativada por padrão e, caso contrário, `chords` vem
+como lista vazia. `/transpose` retorna um MP3 diretamente. `audio_url` aceita
+uma URL direta de áudio ou uma URL do YouTube; URLs diretas continuam sendo
+validadas pelo `Content-Type`. As rotas
 protegidas usam `Authorization: Bearer <API_TOKEN>`.
 
 Para URLs do YouTube, o áudio temporário é convertido para MP3 a 192 kbps antes
@@ -62,5 +64,5 @@ servidor; ela não aplica filtros de rede/SSRF.
 ## Testes
 
 ```bash
-uv run --python 3.12 pytest
+./.tools/bin/uv run --python 3.12 pytest
 ```

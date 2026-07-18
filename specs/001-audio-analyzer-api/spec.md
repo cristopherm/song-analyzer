@@ -27,23 +27,43 @@ de uma URL e para gerar uma versão transposta dessa faixa.
 Recebe:
 
 ```json
-{"audio_url": "https://example.com/song.mp3"}
+{"audio_url": "https://example.com/song.mp3", "include_chords": true}
 ```
 
 - Baixa o recurso, verifica que o `Content-Type` é `audio/*` e que o conteúdo
   não ultrapassa o limite configurado.
-- Carrega o áudio, calcula BPM, duração em segundos e uma estimativa de
+- Carrega o áudio e calcula BPM, duração em segundos e uma estimativa de
   tonalidade maior/menor.
+- `include_chords` é booleano opcional e tem padrão `false`. Quando `true`,
+  também calcula uma sequência temporal estimada de acordes; quando `false`,
+  não executa essa etapa adicional e retorna `chords` como lista vazia.
 - Retorna `200`:
 
 ```json
-{"bpm": 128.0, "key": "A minor", "duration_seconds": 214.5}
+{
+  "bpm": 128.0,
+  "key": "A minor",
+  "duration_seconds": 214.5,
+  "chords": [
+    {"chord": "A minor", "start_seconds": 0.0, "end_seconds": 2.3},
+    {"chord": "F major", "start_seconds": 2.3, "end_seconds": 4.6}
+  ]
+}
 ```
 
 - `bpm` e `duration_seconds` são números finitos positivos; `key` usa uma nota
   cromática seguida de `major` ou `minor`.
+- `chords` é uma lista, possivelmente vazia, de segmentos ordenados e sem
+  sobreposição. Cada segmento contém `chord`, `start_seconds` e `end_seconds`.
+- `start_seconds` e `end_seconds` são números finitos, com
+  `0 <= start_seconds < end_seconds <= duration_seconds`.
+- `chord` usa uma nota cromática seguida de `major` ou `minor`; `N` representa
+  trecho sem acorde identificado. Segmentos adjacentes com o mesmo rótulo devem
+  ser consolidados.
 - A tonalidade é uma estimativa algorítmica, não uma garantia de classificação
-  perfeita para qualquer gravação.
+  perfeita para qualquer gravação. Os acordes também são estimativas e podem
+  ser imprecisos em mixagens densas, inversões, extensões, modulações ou trechos
+  predominantemente percussivos.
 
 ### `POST /transpose`
 
@@ -102,7 +122,8 @@ Todos os erros usam JSON com a chave `detail`.
 1. A aplicação inicia com `uvicorn app.main:app` e expõe `/docs`.
 2. Requisições protegidas sem token recebem `401`.
 3. Um áudio de fixture conhecido produz BPM, tonalidade e duração esperados em
-   uma tolerância documentada pelos testes.
+   uma tolerância documentada pelos testes. Com `include_chords: true`, também
+   produz segmentos de acordes esperados nessa tolerância.
 4. A transposição devolve MP3 válido com duração aproximada à entrada e
    frequência dominante alterada pelos semitons solicitados.
 5. Os fluxos de sucesso e erro são cobertos por `pytest`.

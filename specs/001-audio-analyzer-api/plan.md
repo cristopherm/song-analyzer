@@ -9,6 +9,9 @@
   URL temporária.
 - A tonalidade será calculada a partir de chroma CQT e perfis
   Krumhansl–Schmuckler, escolhendo entre as 24 combinações maior/menor.
+- A progressão de acordes será estimada a partir do sinal harmônico, chroma CQT
+  ou CENS e templates de tríades maiores/menores, com decodificação Viterbi para
+  reduzir transições espúrias. O rótulo `N` representa ausência de acorde.
 - URLs HTTP(S) serão aceitas sem filtros de rede/SSRF extras no v1.
 
 ## Organização proposta
@@ -29,7 +32,8 @@ tests/
 1. A dependency de segurança compara o token Bearer com `API_TOKEN`.
 2. O carregador valida a URL, baixa em streaming por HTTPX, impõe timeout e
    tamanho máximo, confere `Content-Type` e cria arquivo temporário.
-3. `/analyze` carrega com Librosa e devolve BPM, key e duração.
+3. `/analyze` carrega com Librosa e devolve BPM, key e duração; calcula os
+   segmentos de acordes somente quando `include_chords` for `true`.
 4. `/transpose` carrega com taxa de amostragem original, aplica `PitchShift`
    do Pedalboard, gera WAV temporário e o codifica como MP3 para a resposta.
 5. Exceções de domínio são convertidas em respostas JSON padronizadas.
@@ -48,5 +52,8 @@ tests/
   acesso de rede.
 - Versionar uma fixture WAV curta e sintética para testes reais de análise e
   transposição; evitar dependência de fontes externas.
+- Para acordes, usar fixture com progressão conhecida e validar rótulos e
+  fronteiras temporais dentro de uma tolerância; cobrir consolidação de
+  segmentos adjacentes e o caso sem acorde.
 - Para pitch shift, medir a frequência dominante dentro de tolerância em vez de
   comparar bytes de áudio.

@@ -60,15 +60,23 @@ compatíveis com o download HTTP existente.
 Recebe os mesmos dados:
 
 ```json
-{"audio_url": "https://www.youtube.com/watch?v=example"}
+{"audio_url": "https://www.youtube.com/watch?v=example", "include_chords": true}
 ```
 
 - Para URL do YouTube, obtém o áudio conforme esta especificação e calcula BPM,
-  duração e tonalidade pelo fluxo existente.
+  duração e tonalidade pelo fluxo existente. Segmentos de acordes só são
+  calculados quando `include_chords` for `true`; o padrão é `false`.
 - Em sucesso, retorna `200` com o mesmo schema:
 
 ```json
-{"bpm": 128.0, "key": "A minor", "duration_seconds": 214.5}
+{
+  "bpm": 128.0,
+  "key": "A minor",
+  "duration_seconds": 214.5,
+  "chords": [
+    {"chord": "A minor", "start_seconds": 0.0, "end_seconds": 2.3}
+  ]
+}
 ```
 
 ### `POST /transpose`
